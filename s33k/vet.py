@@ -238,10 +238,14 @@ def coverage(scan_path: str, scope: str | None, domain: str, exact_count: int = 
     sampled = [{"source": name, "why": str(sources[key]["partial"])} for name, key in incomplete
                if sources[key].get("sampled")]
     answered = sum(1 for name, key in SOURCE_NAMES.items() if name not in errors and key in sources)
+    # v0.16.1: the total counts the sources that ran in this scan (answered, failed or used a saved
+    # copy). A keyed source with no key set (MONOMI v1.37.0's Chaos) doesn't run, which isn't a gap,
+    # so "7 of 8 answered" would read as a failure that never happened
+    ran = sum(1 for name, key in SOURCE_NAMES.items() if name in errors or key in sources)
     gaps = baseline_gaps({"errors": errors, "sources": sources}) if errors else []
     kind = scope_kind(scope, domain)
     out = {"word": "complete", "why": None, "scope_kind": kind,
-           "sources": {"answered": answered, "total": len(SOURCE_NAMES),
+           "sources": {"answered": answered, "total": ran,
                        "failed": failed, "cut_short": cut_short, "sampled": sampled}}
     missing = gaps + [c["source"] for c in cut_short if c["source"] not in gaps]
     if missing and kind != "exact hosts":

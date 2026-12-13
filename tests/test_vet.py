@@ -424,14 +424,15 @@ def test_a_wildcard_scope_with_failed_sources_is_partial(tmp_path, capsys):
     cov = rec["coverage"]
     assert cov["word"] == "partial" and cov["scope_kind"] == "wildcard"
     assert cov["why"] == "hosts may be missing: crt.sh, crt.sh database, AlienVault OTX didn't answer in full"
-    assert cov["sources"]["answered"] == 1 and cov["sources"]["total"] == 7   # Cert Spotter only (MONOMI v1.32: 7)
+    # Cert Spotter only, of the 4 sources this scan ran (v0.16.1: the total counts sources that ran)
+    assert cov["sources"]["answered"] == 1 and cov["sources"]["total"] == 4
     assert {f["source"]: f["why"] for f in cov["sources"]["failed"]}["crt.sh"] == "HTTP 502"
     # The summary line can't say clean
     assert "coverage partial" in report.tally(rec)
     text = (run_dir / "report.md").read_text()
     section = text.split("## Coverage", 1)[1].split("##", 1)[0]
     assert "**partial**: hosts may be missing" in section
-    assert "- Sources: 1 of 7 answered (scope: wildcard)" in section
+    assert "- Sources: 1 of 4 answered (scope: wildcard)" in section
     assert "  - AlienVault OTX failed: read timed out; using the saved copy" in section
     assert "- Out of scope: 147 host(s)" in section and "and 137 more" in section
     assert "coverage partial: hosts may be missing" in capsys.readouterr().out   # said during the run
@@ -554,3 +555,21 @@ def test_the_summary_table_comes_before_the_coverage_section(tmp_path):
     _, run_dir = go(tmp_path, Fake(scan_json=FAILED_SCAN), scope=scope_file(tmp_path, "*.example.test\n"))
     text = (run_dir / "report.md").read_text()
     assert text.index("| ID | Finding |") < text.index("## Coverage") < text.index("## Findings")
+
+
+def test_a_source_that_never_ran_isnt_counted(tmp_path):
+    # v0.16.1: MONOMI v1.37.0's Chaos runs only with a key; without one it's in neither
+    # sources nor errors, so it isn't counted: a vet mustn't read "7 of 8 answered"
+    from monomi.cli import SOURCE_NAMES
+    keys = [key for key in SOURCE_NAMES.values() if key != "chaos"]
+    scan = tmp_path / "scan.json"
+    scan.write_text(json.dumps({"errors": {}, "sources": {k: {"source": k, "subdomains": []} for k in keys}}))
+    cov = vet_mod.coverage(str(scan), None, "example.test")
+    assert cov["sources"]["answered"] == cov["sources"]["total"] == len(keys)
+    assert cov["word"] == "complete" and cov["why"] is None
+    # a source that ran and failed is still counted, and named
+    scan.write_text(json.dumps({"errors": {"Chaos": "refused the key in PDCP_API_KEY (HTTP 401)"},
+                                "sources": {k: {"source": k, "subdomains": []} for k in keys}}))
+    cov = vet_mod.coverage(str(scan), None, "example.test")
+    assert cov["sources"]["total"] == len(keys) + ("chaos" in SOURCE_NAMES.values())
+    assert [f["source"] for f in cov["sources"]["failed"]] == ["Chaos"]
