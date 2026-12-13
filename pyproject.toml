@@ -19,9 +19,9 @@ dynamic = ["version"]
 # tools aren't on PyPI, and a bare name could pull a stranger's package of the
 # same name. Akashi pins the same Monomi tag, so pip sees one Monomi.
 dependencies = [
-    "monomi @ git+https://github.com/Nullx33/monomi@v1.35.0",
-    "akashi @ git+https://github.com/Nullx33/akashi@v0.14.0",
-    "kaidoku @ git+https://github.com/Nullx33/kaidoku@v0.13.0",
+    "monomi @ git+https://github.com/Nullx33/monomi@v1.36.2",
+    "akashi @ git+https://github.com/Nullx33/akashi@v0.15.2",
+    "kaidoku @ git+https://github.com/Nullx33/kaidoku@v0.14.1",
 ]
 
 [project.urls]

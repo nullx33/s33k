@@ -162,6 +162,11 @@ def _finding(lead: dict) -> dict:
 
 
 HOSTS_CAP = 5          # hostnames shown per CVE row / per server
+RCE_NOTE = ("RCE leads are KAIDOKU's code saying a CVE is remote code execution, has exploit code (or "
+            "a high EPSS) and was matched on a server whose version MONOMI could confirm. Test these by hand "
+            "first; a lead is not proof the server is vulnerable.")
+DISTRO_NOTE = ("CVEs seen only on distro builds (RHEL, Ubuntu...): their versions are usually backported, so "
+               "most are likely fixed. Left out of the list; run.json has them all.")
 CVES_NOTE = ("These CVEs come from Shodan matching each server's software version banner, not from "
              "testing it. Linux distributions often patch a flaw without changing the version string, "
              "so a banner can match many CVEs the server no longer has. Confirm the real version or "
@@ -177,7 +182,9 @@ def _hosts(locs: list) -> list:
 def _cve_row(r: dict) -> dict:
     c, e = r.get("cve") or {}, r.get("epss") or {}
     locs = r.get("found_on") or []
-    return {"id": c.get("id"), "verdict": (r.get("verdict") or {}).get("label"),
+    tier = r.get("tier") or {}
+    return {"id": c.get("id"), "tier": tier.get("tier") or "other",       # v0.16.0: KAIDOKU v0.14's tier
+            "verdict": (r.get("verdict") or {}).get("label"),
             "cvss": (c.get("cvss") or {}).get("score"), "epss": e.get("probability"),
             "kev": bool(c.get("kev")), "found_on": [loc.get("ip") for loc in locs],
             "hosts": _hosts(locs)[:HOSTS_CAP]}
@@ -291,12 +298,22 @@ def vet_summary(st: dict) -> dict:
             f"`s33k vet {st['domain']} --scope scope.txt` in a terminal themselves.")
     cves = rec.get("cves") or {}
     if cves.get("results") or cves.get("missing"):
-        results = cves.get("results") or []
+        every = cves.get("results") or []
+        # v0.16.0: RCE leads first, each with KAIDOKU's why; CVEs seen only on
+        # distro builds (backported versions) are a count, never rows
+        leads = report.rce_leads(rec)
+        if leads:
+            out["rce_leads"] = [dict(_cve_row(r), why=(r.get("tier") or {}).get("why")) for r in leads[:LIST_CAP]]
+            out["rce_leads_note"] = RCE_NOTE
+        results = [r for r in every if (r.get("tier") or {}).get("tier") != "distro_build"]
         out["cves_note"] = CVES_NOTE
         out["cves_by_host"] = _cves_by_host(results)[:LIST_CAP]
         out["cves"] = [_cve_row(r) for r in results[:LIST_CAP]]
         if len(results) > LIST_CAP:
             out["cves_more"] = len(results) - LIST_CAP
+        if len(every) > len(results):
+            out["cves_distro_build"] = len(every) - len(results)
+            out["cves_distro_build_note"] = DISTRO_NOTE
         out["cves_missing"] = cves.get("missing") or []
     return out
 
@@ -310,9 +327,12 @@ def vet_status(job_id: str, detail: str = "summary") -> dict:
     for bug bounty programs: a label to check the program's rules, never a
     change to the verdict), what wasn't proven and why (with AKASHI's
     "summary" naming its hosts), active proofs waiting for a person, and the
-    CVEs MONOMI saw: "cves_by_host" first (one line per server; a banner
-    matching many CVEs is usually one old version string), then each CVE,
-    and "cves_note": they're version-banner matches to confirm, not proof.
+    CVEs MONOMI saw: "rce_leads" first when there are any (KAIDOKU's RCE
+    leads, each with why: test these by hand first), then "cves_by_host"
+    (one line per server; a banner matching many CVEs is usually one old
+    version string), then each CVE with its "tier", and "cves_note":
+    they're version-banner matches to confirm, not proof. CVEs seen only on
+    distro builds are counted in "cves_distro_build", never listed.
     "coverage" says how complete MONOMI's scan was: "partial" when hosts came
     from discovery and a source failed or was cut short (hosts may be
     missing), with every source's reason; never call a partial vet clean.

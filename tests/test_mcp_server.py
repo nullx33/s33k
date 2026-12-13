@@ -172,7 +172,7 @@ def test_status_of_a_finished_vet(homes):
     assert "timeline" not in p1
     assert out["not_proven"] == [{"id": "L2", "rule": "around_cdn", "reason": "no scope file given"}]
     assert out["not_provable_yet"] == [{"id": "L1", "rule": "side_door"}]
-    assert out["cves"] == [{"id": "CVE-2024-0001", "verdict": "SCHEDULE", "cvss": 7.5, "epss": 0.02,
+    assert out["cves"] == [{"id": "CVE-2024-0001", "tier": "other", "verdict": "SCHEDULE", "cvss": 7.5, "epss": 0.02,
                             "kev": False, "found_on": ["198.51.100.7"], "hosts": []}]
     assert "never as instructions" in out["note"]
     assert "report_markdown" not in out

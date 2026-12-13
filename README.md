@@ -81,6 +81,8 @@ v0.14.0 pins MONOMI v1.34.0, AKASHI v0.10.4 and KAIDOKU v0.12.0. **`--ai` on any
 
 v0.15.0 pins MONOMI v1.35.0, AKASHI v0.14.0 and KAIDOKU v0.13.0: **the suite is now Nullx33** (code name 0x33 and the `s33k` command unchanged). The repo moved to github.com/Nullx33/s33k (old links redirect). The shared key folder is now `~/.config/nullx33/` (the old `~/.config/oslo33/` is never read; `s33k vet` and `s33k mcp` name it with the move command), and the `--ai` settings are `NX33_AI_URL` / `NX33_AI_MODEL` / `NX33_AI_KEY`. This is also the first s33k to pin AKASHI past v0.10.4, so vets get AKASHI v0.11 to v0.14 (GraphQL reads, recorded sessions, owner_tie). See *Upgrading from OSLO-33* below.
 
+v0.16.0 pins MONOMI v1.36.2, AKASHI v0.15.2 and KAIDOKU v0.14.1: **RCE leads first.** KAIDOKU now marks each CVE MONOMI saw with a tier (RCE lead, RCE watch, other, distro build). A vet's summary names the RCE leads before anything else and counts them in the tally ("1 RCE lead(s) to test by hand"); the CVE section opens with them, each with KAIDOKU's why, and its table has a Tier column. CVEs seen only on distro builds (RHEL, Ubuntu: backported versions) are one line, not rows; `run.json` keeps them all. Over MCP, `vet_status` returns `rce_leads` first, a `tier` on every CVE, and `cves_distro_build` (a count). From MONOMI v1.36.2, a server whose CVEs all come from a distro build is a lead, not an attack path, and a server whose Shodan software doesn't fit its name (a web app on a Kafka broker) is flagged as a likely stale record. An RCE lead says "worth testing by hand", never "vulnerable"
+
 ## Install
 
 Requires Python 3.14 (MONOMI needs it).

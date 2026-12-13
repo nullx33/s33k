@@ -67,12 +67,26 @@ def coverage_lines(rec: dict) -> list:
     return out
 
 
+def _tier(r: dict) -> str:
+    """KAIDOKU v0.14's tier for one CVE result ("rce_lead", "rce_watch",
+    "other", "distro_build"); "other" for results made before it."""
+    return (r.get("tier") or {}).get("tier") or "other"
+
+
+def rce_leads(rec: dict) -> list:
+    """The CVE results KAIDOKU marks as RCE leads (v0.16.0), in its order."""
+    return [r for r in ((rec.get("cves") or {}).get("results") or []) if _tier(r) == "rce_lead"]
+
+
 def tally(rec: dict) -> str:
     counts = {s: 0 for s in STATE_ORDER}
     for lead in rec.get("leads") or []:
         counts[lead.get("state", "unclear")] = counts.get(lead.get("state", "unclear"), 0) + 1
     words = {"open": "confirmed", "unclear": "unclear", "fixed": "fixed", "ruled_out": "ruled out"}
     bits = [f"{counts[s]} {words[s]}" for s in STATE_ORDER if counts.get(s) or s in ("open", "unclear")]
+    n_rce = len(rce_leads(rec))          # v0.16.0: KAIDOKU's RCE leads, worth testing by hand
+    if n_rce:
+        bits.append(f"{n_rce} RCE lead(s) to test by hand")
     left = len(rec.get("not_proven") or []) + len(rec.get("unhandled") or []) + _left_out_count(rec)
     if left:
         bits.append(f"{left} not proven (see the report)")
@@ -113,7 +127,22 @@ def _finding(lead: dict) -> list:
     return out
 
 
+def _cve_line(r: dict) -> str:
+    c, e = r["cve"], r.get("epss") or {}
+    cvss = c.get("cvss") or {}
+    score = f"{cvss['score']} ({cvss.get('version')})" if cvss.get("score") is not None else "-"
+    epss = f"{e['probability']:.1%}" if e.get("probability") is not None else "-"
+    found = ", ".join(md(loc.get("ip")) for loc in r.get("found_on") or []) or "-"
+    tier = md((r.get("tier") or {}).get("label")) or "-"
+    tier = f"**{tier}**" if _tier(r) == "rce_lead" else tier
+    return (f"| {md(c['id'])} | {tier} | {md(r['verdict'].get('label'))} | {score} | {epss} | "
+            f"{'**yes**' if c.get('kev') else 'no'} | {found} |")
+
+
 def _cves(rec: dict) -> list:
+    """The CVE section. v0.16.0: KAIDOKU's RCE leads first, each with why;
+    then the table with a Tier column; CVEs seen only on distro builds
+    (backported versions) are one line under it, never rows."""
     cves = rec.get("cves") or {}
     results = cves.get("results") or []
     if not results and not cves.get("missing"):
@@ -121,16 +150,29 @@ def _cves(rec: dict) -> list:
     out = ["## CVEs MONOMI saw", "",
            "From Shodan's existing data on the target's own servers (CDN edges and servers "
            "MONOMI labels as someone else's, like a shared front end, left out). "
-           "A version banner match, not proof the flaw is reachable.", "",
-           "| CVE | Verdict | CVSS | EPSS | CISA KEV | Found on |", "|---|---|---|---|---|---|"]
-    for r in results:
-        c, e = r["cve"], r.get("epss") or {}
-        cvss = c.get("cvss") or {}
-        score = f"{cvss['score']} ({cvss.get('version')})" if cvss.get("score") is not None else "-"
-        epss = f"{e['probability']:.1%}" if e.get("probability") is not None else "-"
-        found = ", ".join(md(loc.get("ip")) for loc in r.get("found_on") or []) or "-"
-        out.append(f"| {md(c['id'])} | {md(r['verdict'].get('label'))} | {score} | {epss} | "
-                   f"{'**yes**' if c.get('kev') else 'no'} | {found} |")
+           "A version banner match, not proof the flaw is reachable.", ""]
+    leads = [r for r in results if _tier(r) == "rce_lead"]
+    if leads:
+        out += ["### RCE leads (test these first)", "",
+                "Remote code execution with exploit code (or a high EPSS) on a version that matches, "
+                "decided by KAIDOKU's code. Worth testing by hand; not proof the server is vulnerable.", ""]
+        for r in leads:
+            found = ", ".join(md(loc.get("ip")) for loc in r.get("found_on") or []) or "-"
+            out.append(f"- **{md(r['cve']['id'])}** on {found}: {md((r.get('tier') or {}).get('why'))}")
+        out.append("")
+    shown = [r for r in results if _tier(r) != "distro_build"]
+    hidden = len(results) - len(shown)
+    if shown:
+        out += ["| CVE | Tier | Verdict | CVSS | EPSS | CISA KEV | Found on |", "|---|---|---|---|---|---|---|"]
+        out += [_cve_line(r) for r in shown]
+    if hidden:
+        out += ["", f"{hidden} more CVE(s) seen only on distro builds aren't listed: their versions are "
+                "usually backported (fixed), so most are likely not present. `run.json` has them all."]
+    doubtful = [r for r in shown if (r.get("version_confidence") or {}).get("level") == "doubtful"]
+    if doubtful:
+        out += ["", f"{len(doubtful)} CVE(s) rest on Shodan software that doesn't fit the server's name "
+                "(MONOMI's host_mismatch): the record may be old, so they may not be this server's. "
+                "MONOMI's `--fingerprint` checks what answers now."]
     if cves.get("missing"):
         out += ["", "Not found in the NVD: " + ", ".join(md(m) for m in cves["missing"])]
     for r in results:
@@ -190,6 +232,11 @@ def markdown(rec: dict) -> str:
            "MONOMI found it · AKASHI proved it · KAIDOKU explained it. Every verdict below was "
            "decided by AKASHI's code from the evidence shown; the explanations never change one.", "",
            "## Summary", "", f"**{tally(rec)}**", ""]
+    top = rce_leads(rec)    # v0.16.0: the first thing to test by hand, before the findings table
+    if top:
+        named = ", ".join(f"{md(r['cve']['id'])} ({', '.join(md(loc.get('ip')) for loc in r.get('found_on') or [])})"
+                          for r in top[:5]) + (f" and {len(top) - 5} more" if len(top) > 5 else "")
+        out += [f"**RCE leads (test first):** {named}. See *CVEs MONOMI saw*.", ""]
     if leads:
         out += ["| ID | Finding | State | Fix owner |", "|---|---|---|---|"]
         out += [f"| {md(d['id'])} | {md(d['name'])} | {d['label']} | {md(d.get('owner')) or '-'} |"
