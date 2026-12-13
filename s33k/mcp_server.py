@@ -538,7 +538,7 @@ def main(argv=None) -> None:
     # stderr, never stdout: stdout carries the MCP messages
     print(f"s33k MCP server {__version__}: passive, active proofs only after a terminal approval, "
           "no AI briefings", file=sys.stderr)
-    # API keys from ~/.config/oslo33/keys.env into this process's environment, so
+    # API keys from ~/.config/nullx33/keys.env into this process's environment, so
     # every vet it starts (and explain_cves) gets them. Names only, never values.
     from s33k import keys
     for line in keys.load():

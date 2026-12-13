@@ -83,7 +83,7 @@ def test_bad_lines_are_noted_by_line_number_not_content(keyfile):
 # --- s33k mcp keys ------------------------------------------------------------
 
 def test_write_from_env_writes_a_private_file_without_showing_values(tmp_path):
-    path = tmp_path / "cfg" / "oslo33" / "keys.env"
+    path = tmp_path / "cfg" / "nullx33" / "keys.env"
     shown = []
     code = keys.write_from_env(str(path), {"OTX_API_KEY": OTX, "NVD_API_KEY": NVD, "ANTHROPIC_API_KEY": "sk"},
                                ask=lambda q: "y", out=shown.append)
@@ -182,16 +182,24 @@ def test_vet_in_a_terminal_gets_the_saved_nvd_key(keyfile, monkeypatch, capsys):
     assert "NVD_API_KEY" in out and NVD not in out
 
 
-# --- v0.13.0: the suite was renamed; the old key folder is named, never read --
+# --- v0.15.0: renamed to Nullx33; the old key folder is named, never read ----
 
 
 @pytest.fixture
 def old_file(tmp_path):
-    old = tmp_path / "0x41" / "keys.env"
+    old = tmp_path / "oslo33" / "keys.env"
     old.parent.mkdir()
     old.write_text(f"OTX_API_KEY={OTX}\n")
     os.chmod(old, 0o600)
-    return str(old), str(tmp_path / "oslo33" / "keys.env")
+    return str(old), str(tmp_path / "nullx33" / "keys.env")
+
+
+REAL_OLD_KEYS_PATH = keys.old_keys_path   # conftest swaps it out per test
+
+
+def test_old_path_and_move_command_point_from_oslo33_to_nullx33():
+    assert REAL_OLD_KEYS_PATH().endswith(os.path.join(".config", "oslo33", "keys.env"))
+    assert keys.MOVE_CMD == "mv ~/.config/oslo33 ~/.config/nullx33"
 
 
 def test_old_file_left_behind_is_named_and_not_loaded(old_file):

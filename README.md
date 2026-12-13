@@ -1,6 +1,6 @@
 # [s33k]
 
-**One command for the OSLO-33 suite: [MONOMI](https://github.com/OSLO-33/monomi) finds · [AKASHI](https://github.com/OSLO-33/akashi) proves · [KAIDOKU](https://github.com/OSLO-33/kaidoku) explains.**
+**One command for the Nullx33 suite: [MONOMI](https://github.com/Nullx33/monomi) finds · [AKASHI](https://github.com/Nullx33/akashi) proves · [KAIDOKU](https://github.com/Nullx33/kaidoku) explains.**
 
 ```bash
 s33k vet example.com --scope scope.txt
@@ -79,12 +79,14 @@ v0.13.3 pins MONOMI v1.33.3, AKASHI v0.10.3 and KAIDOKU v0.11.3: the company is 
 
 v0.14.0 pins MONOMI v1.34.0, AKASHI v0.10.4 and KAIDOKU v0.12.0. **`--ai` on any model:** the briefings in `s33k vet --ai` come from KAIDOKU, which (like MONOMI) now reads `O33_AI_URL`, `O33_AI_MODEL` and `O33_AI_KEY`: set them in `~/.bashrc` to use a local model (Ollama, LM Studio...) or another hosted one instead of Claude. Plain http only to this machine, the key never shown; see KAIDOKU's README. Vets started from Claude over MCP never use AI, as before.
 
+v0.15.0 pins MONOMI v1.35.0, AKASHI v0.14.0 and KAIDOKU v0.13.0: **the suite is now Nullx33** (code name 0x33 and the `s33k` command unchanged). The repo moved to github.com/Nullx33/s33k (old links redirect). The shared key folder is now `~/.config/nullx33/` (the old `~/.config/oslo33/` is never read; `s33k vet` and `s33k mcp` name it with the move command), and the `--ai` settings are `NX33_AI_URL` / `NX33_AI_MODEL` / `NX33_AI_KEY`. This is also the first s33k to pin AKASHI past v0.10.4, so vets get AKASHI v0.11 to v0.14 (GraphQL reads, recorded sessions, owner_tie). See *Upgrading from OSLO-33* below.
+
 ## Install
 
 Requires Python 3.14 (MONOMI needs it).
 
 ```bash
-git clone https://github.com/OSLO-33/s33k.git
+git clone https://github.com/Nullx33/s33k.git
 cd s33k
 python3 -m venv venv
 source venv/bin/activate
@@ -95,17 +97,32 @@ pip install -e .
 
 After a pin bump, `pip install -e .` can leave an older tool installed. `s33k vet`, `s33k approve` and `s33k mcp` check this first: if a tool is older than its pin they don't start, and they print the one command that fixes it (for the MCP server, in the Claude app's log for it). A newer tool only gets a one-line note.
 
+### Upgrading from OSLO-33 (before v0.15.0)
+
+The suite is now Nullx33. The repos moved to github.com/Nullx33 (old links redirect), so in your clone:
+
+```bash
+git remote set-url origin https://github.com/Nullx33/s33k.git
+git pull
+source venv/bin/activate
+pip install -e .                                 # s33k and the pinned tools
+mv ~/.config/oslo33 ~/.config/nullx33            # keys.env, research headers, creds
+sed -i 's/O33_AI_/NX33_AI_/g' ~/.bashrc          # only if you use --ai with another model
+```
+
+Then open a new terminal. Nothing reads `~/.config/oslo33/` any more: until it's moved, `s33k vet` and `s33k mcp` run without OTX / NVD keys and say so with the move command. Paths you pass by hand (`--research`, `--creds`) need the new folder too. If only the old `O33_AI_` names are set, `--ai` stops with the rename command instead of quietly using Claude.
+
 ### Upgrading from 0x41 (before v0.13.0)
 
 The package changed its name, so pip won't replace the old one by itself. In your clone (the folder name doesn't matter):
 
 ```bash
-git remote set-url origin https://github.com/OSLO-33/s33k.git
+git remote set-url origin https://github.com/Nullx33/s33k.git
 git pull
 source venv/bin/activate
 pip uninstall -y 0x41        # the old package and its `0x41` command
 pip install -e .             # s33k and the pinned tools
-mv ~/.config/0x41 ~/.config/oslo33   # if you haven't moved it for MONOMI v1.33.0 yet
+mv ~/.config/0x41 ~/.config/nullx33   # if you haven't moved it for MONOMI v1.33.0 yet (from OSLO-33: mv ~/.config/oslo33 ~/.config/nullx33)
 s33k mcp setup               # swaps the old "0x41" entry for "s33k" in the Claude app
 ```
 
@@ -116,7 +133,7 @@ If you set `X41_HOME`, rename it to `S33K_HOME` in `~/.bashrc` (s33k says so if 
 ```bash
 s33k vet example.com                          # scan, passive proofs, explain
 s33k vet example.com --scope scope.txt        # plus active proofs, after your yes
-s33k vet example.com --scope scope.txt --ai   # plus AI briefings (Claude, or O33_AI_URL: see below)
+s33k vet example.com --scope scope.txt --ai   # plus AI briefings (Claude, or NX33_AI_URL: see below)
 s33k vet example.com --no-active              # never run active proofs
 s33k vet example.com --no-cves                # skip the CVE lookups
 s33k vet example.com --hosts lab-hosts.txt    # also check hostnames you already know
@@ -180,7 +197,7 @@ An approval covers one vet, the leads listed, the exact requests shown, and the 
 
 **The limit:** this stops an agent that only has MCP tools. An agent that can also run shell commands on your machine could fake a terminal, the same limit as MONOMI's own approvals: anything that can run commands as you can approve as you. Don't leave an agent with both unattended.
 
-The approvals use MONOMI's approvals core (`monomi.approvalcore`), the same code that gates MONOMI's own active checks, so every OSLO-33 approval gate shares one tested copy.
+The approvals use MONOMI's approvals core (`monomi.approvalcore`), the same code that gates MONOMI's own active checks, so every Nullx33 approval gate shares one tested copy.
 
 ### App checks from Claude (since v0.7)
 
@@ -189,7 +206,7 @@ AKASHI's app-logic checks (since AKASHI v0.3: can one of your own test accounts 
 1. Claude calls `app_request` with a case name (and `kind="recheck"` after a fix). Nothing is sent.
 2. **You** run, in your own terminal:
    ```bash
-   s33k approve k7m2-x9pq --scope scope.txt --creds ~/.config/oslo33/akashi-creds.json
+   s33k approve k7m2-x9pq --scope scope.txt --creds ~/.config/nullx33/akashi-creds.json
    ```
    It shows every request the check would send and waits for your typed `yes`. The creds file is refused unless only you can read it (`chmod 600`), and passwords are never shown or returned.
 3. Claude calls `app_run` with the id: AKASHI's verdict with KAIDOKU's explanation, and for a recheck, fixed / still open / unclear.
@@ -212,7 +229,7 @@ One vet runs at a time. A vet keeps going if the Claude app closes, and `vet_sta
 s33k mcp keys        # copies OTX_API_KEY / NVD_API_KEY from this terminal (shows names, never values; asks first)
 ```
 
-That writes `~/.config/oslo33/keys.env`, readable only by you (permissions 600). The server loads it at startup and every vet it starts inherits the keys. Only `OTX_API_KEY` and `NVD_API_KEY` are loaded (nothing over MCP uses AI briefings, so `ANTHROPIC_API_KEY` stays out); a file others can read, or a link, is refused; values are never printed or logged; a key already set in the environment wins. Restart the Claude app after changing it.
+That writes `~/.config/nullx33/keys.env`, readable only by you (permissions 600). The server loads it at startup and every vet it starts inherits the keys. Only `OTX_API_KEY` and `NVD_API_KEY` are loaded (nothing over MCP uses AI briefings, so `ANTHROPIC_API_KEY` stays out); a file others can read, or a link, is refused; values are never printed or logged; a key already set in the environment wins. Restart the Claude app after changing it.
 
 ## Guardrails
 
@@ -234,10 +251,10 @@ The tests stand fakes in for the tools (so the safety rules are tested directly)
 
 ## Licensing
 
-Copyright (c) 2026 OSLO-33.
+Copyright (c) 2026 Nullx33.
 
 From v0.10.5 on, s33k (named 0x41 before v0.13.0) is licensed under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only); see [LICENSE](LICENSE). Versions before v0.10.5 were released under the MIT License and stay under it.
 
 In short: you can use, study, change and share it. If you share a changed version, or run one as a network service other people use, you must make its source available to them under the same license. This is a summary; the LICENSE text is what counts.
 
-Outside contributions need a contributor license agreement (CLA), so OSLO-33 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.
+Outside contributions need a contributor license agreement (CLA), so Nullx33 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.

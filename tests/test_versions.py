@@ -12,9 +12,9 @@ import pytest
 
 from s33k import cli, versions
 
-URL = "git+https://github.com/OSLO-33/monomi"
-PINS = {"monomi": ("1.21.0", URL), "akashi": ("0.2.8", "git+https://github.com/OSLO-33/akashi"),
-        "kaidoku": ("0.10.0", "git+https://github.com/OSLO-33/kaidoku")}
+URL = "git+https://github.com/Nullx33/monomi"
+PINS = {"monomi": ("1.21.0", URL), "akashi": ("0.2.8", "git+https://github.com/Nullx33/akashi"),
+        "kaidoku": ("0.10.0", "git+https://github.com/Nullx33/kaidoku")}
 
 
 @pytest.fixture

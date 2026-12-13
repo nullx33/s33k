@@ -7,7 +7,7 @@ its saved copy. The tools already read their keys from the environment, and
 every vet inherits the server's, so the server loads them from one file at
 startup:
 
-    ~/.config/oslo33/keys.env        OTX_API_KEY=...   (one per line, # comments ok)
+    ~/.config/nullx33/keys.env        OTX_API_KEY=...   (one per line, # comments ok)
 
 Rules:
 - Only OTX_API_KEY and NVD_API_KEY load. Anything else is ignored with a
@@ -32,23 +32,24 @@ ALLOWED = ("OTX_API_KEY", "NVD_API_KEY")
 
 
 def keys_path() -> str:
-    return os.path.join(os.path.expanduser("~"), ".config", "oslo33", "keys.env")
+    return os.path.join(os.path.expanduser("~"), ".config", "nullx33", "keys.env")
 
 
 def old_keys_path() -> str:
-    """Where the file lived before the suite was renamed (v0.13.0). Only
-    looked at to say it should be moved; keys are never loaded from it."""
-    return os.path.join(os.path.expanduser("~"), ".config", "0x41", "keys.env")
+    """Where the file lived before the suite was renamed to Nullx33 (v0.15.0;
+    before v0.13.0 it was ~/.config/0x41/). Only looked at to say it should be
+    moved; keys are never loaded from it."""
+    return os.path.join(os.path.expanduser("~"), ".config", "oslo33", "keys.env")
 
 
-MOVE_CMD = "mv ~/.config/0x41 ~/.config/oslo33"
+MOVE_CMD = "mv ~/.config/oslo33 ~/.config/nullx33"
 
 
 def left_behind_note(path: str, old: str | None) -> str | None:
     """A note when the key file is missing but the pre-rename one exists."""
     if old and not os.path.lexists(path) and os.path.lexists(old):
         return (f"no key file ({path}), but the old one is still at {old} (the suite was renamed "
-                f"to OSLO-33): running without OTX / NVD keys until you move it: {MOVE_CMD}")
+                f"to Nullx33): running without OTX / NVD keys until you move it: {MOVE_CMD}")
     return None
 
 

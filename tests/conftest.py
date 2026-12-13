@@ -12,12 +12,12 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def no_real_key_file(tmp_path, monkeypatch):
-    """No test reads the real ~/.config/oslo33/keys.env (v0.11.1: `s33k vet`
+    """No test reads the real ~/.config/nullx33/keys.env (v0.11.1: `s33k vet`
     loads it): tests that want one make their own."""
     from s33k import keys
     monkeypatch.setattr(keys, "keys_path", lambda: str(tmp_path / "no-keys.env"))
-    # nor the pre-rename folder or variable (v0.13.0): on a machine that still has
-    # ~/.config/0x41 (or a link to the new folder there), results would differ
+    # nor the pre-rename folder or variable (v0.15.0 / v0.13.0): on a machine that
+    # still has ~/.config/oslo33 (or a link to the new folder there), results would differ
     monkeypatch.setattr(keys, "old_keys_path", lambda: str(tmp_path / "no-old-keys.env"))
     monkeypatch.delenv("X41_HOME", raising=False)
 
