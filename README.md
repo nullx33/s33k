@@ -85,6 +85,8 @@ v0.16.0 pins MONOMI v1.36.2, AKASHI v0.15.2 and KAIDOKU v0.14.1: **RCE leads fir
 
 v0.16.1: the coverage line counts only the sources that ran in the scan. MONOMI v1.37.0's Chaos runs only with a `PDCP_API_KEY`; without one it doesn't run, which isn't a gap, so a vet no longer reads "7 of 8 sources answered". A source that ran and failed is still counted and named. Works with any MONOMI; pins unchanged
 
+v0.16.2 pins MONOMI v1.38.0 and AKASHI v0.15.3 (KAIDOKU stays v0.14.1; no change to s33k's code). Program scope files now take the "contains" exclusions programs write (`!*test*.example.com`, `!*staging*.example.com`), and an exclusion line MONOMI can't read makes the scope file unusable: `s33k programs`, vets with `--program` and terminal approvals refuse it and name the lines, where before the line was only a warning and the hosts it meant to keep out stayed in scope
+
 ## Install
 
 Requires Python 3.14 (MONOMI needs it).
